@@ -295,3 +295,86 @@ test("resume checks prior structure, reuses saved files and queues only gaps",as
   previous.nodes[1].name="Changed"
   await assert.rejects(ctx.resumeImages(dir,data,chosen,plan,{}),/отличается/)
 })
+
+test("unnamed layers use verified individual Untitled exports and distinct paths",async()=>{
+  let selected
+  const files=new Map()
+  class Anchor extends EventTarget {click(){throw Error("unexpected download")}}
+  const element={getBoundingClientRect:()=>({width:100}),closest:()=>null,getAttribute:()=>null}
+  const button={...element,textContent:"Export Untitled",click(){
+    const a=new Anchor()
+    a.download="Untitled.png"
+    a.href="data:image/png;base64,"+btoa(selected)
+    a.click()
+  }}
+  const format={...element,textContent:"PNG",dataset:{tooltip:"Export file type"}}
+  const row={querySelector:()=>({dataset:{testid:selected+"-layers-panel-row"},textContent:" "})}
+  const location=new URL("https://www.figma.com/design/test")
+  const ctx=fixture(["batch","hierarchy","export"],{
+    window:new EventTarget(),HTMLAnchorElement:Anchor,location,fetch,File,atob,
+    setTimeout:(fn,ms)=>ms===180000?null:setTimeout(fn,ms),
+    document:{querySelector:()=>({closest:()=>({dataset:{pageRowId:"p"}})}),
+      querySelectorAll:s=>s==="button"?[button]:s.includes("combobox")?[format]:s.includes("tree-row")?[row]:[]},
+    chrome:{scripting:{executeScript:async ({func,args})=>{
+      if(func.name==="selectRange"){selected=args[2][0];return [{result:""}]}
+      if(func.name==="readExport"){
+        const [url]=args
+        const result=btoa(await (await fetch(url)).text())
+        URL.revokeObjectURL(url)
+        return [{result}]
+      }
+      return [{result:await func(...args)}]
+    }}},
+    write:async(_,path,blob)=>files.set(path,await blob.text())
+  })
+  const nodes=[{id:"p",level:0,name:"Demo"},...["A","","","B"].map((name,i)=>({
+    id:"1:"+i,name,parentId:"p",level:1,type:"Frame"
+  }))]
+  const plan=ctx.planTree(nodes)
+  assert.equal(plan.batches.length,4)
+  const data={base:location.href}
+  const job={token:"sample"}
+  for(const batch of plan.batches.slice(1,3)){
+    const input=await ctx.automaticImages(1,data,batch,()=>{},job,false)
+    await ctx.saveBatch({},batch,input,()=>{},job)
+  }
+  assert.deepEqual([...files],[["1-1.png","1:1"],["1-2.png","1:2"]])
+  const bad=await ctx.exportSelection(data.base,"p",[nodes[2]],job.token,500)
+  assert.match(bad.error,/Выделение/)
+  await ctx.saveBatch({},[nodes[2]],[{name:"Untitled.png",blob:new Blob(["unrelated"])}])
+  assert.equal(files.get("1-1.png"),"1:1")
+})
+
+test("a late unnamed download cannot be assigned to the next layer",async()=>{
+  const widgets=new Map()
+  const get=id=>{
+    if(!widgets.has(id)) widgets.set(id,{disabled:false,hidden:false})
+    return widgets.get(id)
+  }
+  let report
+  const calls=[]
+  const folder={name:"Test",getDirectoryHandle:async()=>folder}
+  const ctx=fixture(["batch","images","hierarchy","panel"],{
+    window:new EventTarget(),location:{hash:"#1"},document:{getElementById:get,querySelectorAll:()=>[...widgets.values()]},
+    chrome:{runtime:{onMessage:{addListener(){}}}},crypto,setInterval,clearInterval,dir:folder
+  })
+  ctx.write=async(_,name,content)=>{if(name==="export-report.json") report=JSON.parse(content)}
+  vm.runInContext(`
+    folder=dir
+    data={activePageId:"p",issues:[],nodes:[
+      {id:"p",name:"Page",level:0},
+      ...["","","Other"].map((name,i)=>({id:String(i),parentId:"p",name,level:1,type:"Frame"}))
+    ]}
+    checks=data.nodes.map(()=>({checked:true}))
+  `,ctx)
+  ctx.automaticImages=async(_,data,batch)=>{
+    calls.push(batch[0].id)
+    if(!batch[0].name) throw Object.assign(Error("test timeout"),{timedOut:true})
+    return [{name:"Other.png",blob:"png"}]
+  }
+  await get("save").onclick()
+  assert.deepEqual(calls,["0","2"])
+  assert.deepEqual(report.missingImages,["0","1"])
+  assert.match(report.missingDetails[1].reason,/Untitled/)
+  assert.match(get("notice").textContent,/test timeout/)
+})

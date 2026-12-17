@@ -135,7 +135,7 @@ async function scanLayers(run, depth = "blocks") {
           seen.add(id)
           const name = row.querySelector('[data-testid$="-layers-panel-row"]').textContent.trim()
           const url = link(id)
-          if (!url || !name) issues.push("Проверьте название и ссылку " + id)
+          if (!url) issues.push(page.name + " — не удалось построить ссылку для " + (name || id))
           const position = Number(row.getAttribute("aria-posinset")) || undefined
           nodes.push({id, name, type, url, parentId:stack[level], level:level+1, position})
           stack.length = level+1

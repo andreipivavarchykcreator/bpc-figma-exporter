@@ -4,7 +4,7 @@ function escapeLabel(text) {
 
 function gallery(images,nodes) {
   const cards = images.map(node => {
-    const title = escapeLabel(node.name)
+    const title = escapeLabel(node.name || "Слой без названия · " + node.id)
     const parents = escapeLabel(node.breadcrumb.slice(0,-1).join(" / "))
     const preview = node.image ? '<a href="' + node.image + '"><img loading="lazy" src="' + node.image + '" alt="' + title + '"></a>' : '<p>PNG отсутствует</p>'
     const link = node.url ? '<a href="' + escapeLabel(node.url) + '">' + title + ' ↗</a>' : title
@@ -20,7 +20,7 @@ function screenIndex(nodes) {
   const path = []
   const rows = []
   const link = node => {
-    const name = escapeLabel(node.name)
+    const name = escapeLabel(node.name || "Слой без названия · " + node.id)
     return node.url ? '<a href="' + escapeLabel(node.url) + '">' + name + '</a>' : name
   }
   for (const node of nodes) {

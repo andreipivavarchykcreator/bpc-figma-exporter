@@ -39,7 +39,7 @@ function render() {
     const box = document.createElement("input")
     box.type = "checkbox"
     box.checked = true
-    box.setAttribute("aria-label", node.name)
+    box.setAttribute("aria-label", node.name || "Untitled · " + node.id)
     parents.set(node.id, i)
     box.onchange = () => {
       for (let j=i+1; j<checks.length && data.nodes[j].level > node.level; j++) {
@@ -56,7 +56,7 @@ function render() {
       update()
     }
     const label = document.createElement(node.url ? "a" : "span")
-    label.textContent = node.name || node.id
+    label.textContent = node.name || "Untitled · " + node.id
     if (node.url) {
       label.href = node.url
       label.target = "_blank"
@@ -229,6 +229,7 @@ async function saveBundle(importFiles, resumeDir) {
   if (!resumeDir && !folder && !await pickFolder()) return
   const {nodes, issues:scanIssues, ...meta} = data
   const issues = [...scanIssues]
+  const failures = new Map()
   const chosen = selected().map(node => ({...node}))
   meta.includeOverviews = get("overviews").checked
   const plan = planTree(chosen,nodes,meta.includeOverviews)
@@ -266,13 +267,22 @@ async function saveBundle(importFiles, resumeDir) {
         issues.push(...await saveBatch(dir,images.filter(n => n.level === 1),input,meter.saved,job))
       }
     } else {
+      const usesUntitled = node => !node.name || /^untitled$/i.test(node.name.split("/").at(-1).trim())
+      let unnamedTimeout = false
       async function exportPage(queue) {
         let failed = 0
         const retries = new Set()
         for (const [index,batch] of queue.entries()) {
           if (job.stopped) break
+          // A late Untitled.png must not be assigned to a second blank layer.
+          if (unnamedTimeout && batch.some(usesUntitled)) {
+            const safe = batch.filter(node => !usesUntitled(node))
+            for (const node of safe) queue.push([node])
+            for (const node of batch.filter(usesUntitled)) failures.set(node.id,"Предыдущий Untitled не ответил вовремя. Повторите дозагрузку после завершения загрузок в Figma.")
+            continue
+          }
           const retry = retries.has(batch[0].id)
-          const progress = text => meter.stage(text + " · " + batch[0].name)
+          const progress = text => meter.stage(text + " · " + (batch[0].name || "Untitled · " + batch[0].id))
           progress("Выделяю слои…")
           try {
             const files = await automaticImages(tabId,data,batch,progress,job,retry)
@@ -298,7 +308,9 @@ async function saveBundle(importFiles, resumeDir) {
               queue.splice(index+1,0,batch.slice(0,middle),batch.slice(middle))
               continue
             }
-            issues.push(batch[0].breadcrumb.join(" / ") + " — " + error.message)
+            if (error.timedOut && batch.some(usesUntitled)) unnamedTimeout = true
+            for (const node of batch) failures.set(node.id,error.message)
+            issues.push(batch[0].breadcrumb.join(" / ") + " [" + batch[0].id + "] — " + error.message)
             if (retry && error.timedOut) continue
             if (/исходную страницу/.test(error.message)) throw error
             if (++failed >= 3) break
@@ -356,6 +368,10 @@ async function saveBundle(importFiles, resumeDir) {
     report.skippedOverviews = meta.includeOverviews ? 0 : plan.groups.length
     report.savedImages = images.filter(node => node.image).length
     report.missingImages = images.filter(node => !node.image).map(node => node.id)
+    report.missingDetails = images.filter(node => !node.image).map(node => ({
+      id:node.id, name:node.name, url:node.url, path:node.breadcrumb,
+      reason:failures.get(node.id) || (job.stopped ? "Выгрузка остановлена." : "PNG не получен или не сопоставлен. Проверьте issues в export-report.json.")
+    }))
     if (report.missingImages.length) issues.push("Нет картинок для " + report.missingImages.length + " объектов")
     get("batch").hidden = !images.some(node => node.level === 1 && !node.image)
     await write(dir,"gallery.html",gallery(images,chosen))
@@ -365,9 +381,16 @@ async function saveBundle(importFiles, resumeDir) {
     meter.stage("Сохраняю итоговый отчёт…")
     await write(dir,"export-report.json",JSON.stringify(report,null,2))
     statusText(resumeDir ? name : folder.name + "/" + name)
-    notify((job.stopped ? "Экспорт остановлен" : issues.length ? "Экспорт выполнен частично" : "✓ Всё сохранено") +
+    const missing = report.missingDetails
+    const details = missing.slice(0,2).map(item =>
+      (item.path.filter(Boolean).join(" / ") || "Слой") + " [" + item.id + "] — " + item.reason)
+    if (missing.length) details.push("Ссылки на слои — gallery.html. Подробности — export-report.json → missingDetails.")
+    else if (issues.length) details.push(issues[0])
+    else details.push("Откройте gallery.html в папке выгрузки.")
+    notify((job.stopped ? "Экспорт остановлен" : missing.length ? "Экспорт выполнен частично" :
+      issues.length ? "Все PNG сохранены. Есть замечания к структуре" : "✓ Всё сохранено") +
       "\nОбъектов " + chosen.length + " · картинок " + report.savedImages + " из " + images.length +
-      (issues.length ? "\n" + issues[0] : "\nОткройте gallery.html в папке выгрузки."), issues.length > 0)
+      "\n" + details.join("\n"), issues.length > 0)
   } catch (error) {
     statusText("Сохранение остановлено.")
     if (error.name === "NotFoundError" || error.name === "NotAllowedError") {

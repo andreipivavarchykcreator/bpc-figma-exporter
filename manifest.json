@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "BPC Figma Exporter",
   "description": "Дерево Layers, ссылки и пакетный экспорт блоков и экранов Figma.",
-  "version": "0.5.9",
+  "version": "0.5.10",
   "permissions": [
     "activeTab",
     "scripting"

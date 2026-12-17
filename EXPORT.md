@@ -1,4 +1,6 @@
-# BPC Figma Exporter 0.5.9 · Chrome
+# BPC Figma Exporter 0.5.10 · Chrome
+
+Слои с пустым названием в Layers расширение выгружает по одному через Export Untitled. Файлы получают разные имена по ID слоя. Для старой неполной выгрузки повтори сканирование и выбери саму папку Figma-… при дозагрузке. В отчёте missingDetails содержит путь, ссылку и причину для каждого пропущенного PNG.
 
 Скачай [архив расширения](https://github.com/andreipivavarchykcreator/bpc-figma-exporter/archive/refs/heads/main.zip). Распакуй его в постоянную папку. Через `chrome://extensions` в режиме разработчика загрузи папку с manifest.json. После обновления закрой прежнюю панель, нажми ↻ на карточке расширения и обнови вкладку Figma.
 

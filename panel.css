@@ -8,7 +8,7 @@ footer,.bar {display:flex; gap:12px; align-items:center}
 footer button {flex:1; min-width:0}
 button {border-radius:8px; padding:10px; font:inherit}
 select {margin:5px 0 14px; padding:9px; border:1px solid #cad4de; border-radius:8px; background:white; color:inherit; font:inherit}
-#notice {margin:0 22px 10px; padding:12px 14px; border-radius:8px; background:#daf7e9; color:#07503d; overflow-wrap:anywhere; white-space:pre-line}
+#notice {max-height:38vh; overflow:auto; flex-shrink:0; margin:0 22px 10px; padding:12px 14px; border-radius:8px; background:#daf7e9; color:#07503d; overflow-wrap:anywhere; white-space:pre-line}
 #notice::first-line {font-weight:700}
 #notice.warn {background:#fff1d2; color:#784100}
 button {border:0; color:white; background:#086859; font-weight:600; cursor:pointer}

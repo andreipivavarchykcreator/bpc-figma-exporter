@@ -39,7 +39,7 @@ function planTree(nodes, source = nodes, includeOverviews = false) {
     const batches = byParent.get(node.parentId)
     const last = batches.at(-1)
     const key = item => item.name.normalize("NFC").trim().toLowerCase()
-    if (!last || last[0].kind !== node.kind || last.length >= 6 || previous.get(node.id) !== last.at(-1).id ||
+    if (!last || !key(node) || !key(last[0]) || last[0].kind !== node.kind || last.length >= 6 || previous.get(node.id) !== last.at(-1).id ||
         (node.position && last.at(-1).position && node.position !== last.at(-1).position + 1) ||
         last.some(item => key(item) === key(node))) {
       batches.push([node])
@@ -66,8 +66,9 @@ async function resumeImages(dir,data,chosen,plan,job) {
     try {
       const handle = await dir.getFileHandle(name)
       return JSON.parse(await (await handle.getFile()).text())
-    } catch {
-      throw Error("Выберите папку Figma-… с manifest.json и export-report.json.")
+    } catch (error) {
+      if (error.name === "NotFoundError") throw Error("Здесь нет " + name + ". Откройте саму папку Figma-… внутри рабочей папки и нажмите «Выбор папки».")
+      throw Error("Не удалось прочитать " + name + ". " + error.message)
     }
   }
   const previous = await json("manifest.json")
@@ -123,7 +124,13 @@ async function resumeImages(dir,data,chosen,plan,job) {
 }
 
 async function saveBatch(dir, batch, files, onSaved, job) {
-  const {matched,issues} = bindImages(batch,files)
+  // An unnamed layer can only be bound by a verified single-layer
+  // automatic export. A manually imported Untitled.png has no identity.
+  const single = batch.length === 1 && !batch[0].name && files.length === 1 &&
+    files[0].verifiedLayer === batch[0].id && imageType(files[0].name) === "png"
+  const {matched,issues} = single
+    ? {matched:new Map([[batch[0].id,files[0]]]),issues:[]}
+    : bindImages(batch,files)
   const folders = new Map()
   for (const node of batch) {
     if (job?.stopped) break

@@ -2,6 +2,12 @@
 async function exportSelection(base, pageId, roots, token, timeoutMs) {
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
   const expected = new Map(roots.map(item => [item.id,item.name]))
+  // Layers can show an empty name while Properties and the download use
+  // "Untitled". Never use that alias to identify a row or a batch.
+  const unnamed = roots.length === 1 && !roots[0].name
+  if (roots.length > 1 && roots.some(item => !item.name)) {
+    return {error:"Выгрузите слои без названия по одному.",retrySmaller:true}
+  }
   function selectionMatches() {
     const current = document.querySelector('[data-page-row-id] [aria-current="page"]')
     if (location.origin + location.pathname !== base || current?.closest("[data-page-row-id]")?.dataset.pageRowId !== pageId) return false
@@ -16,14 +22,14 @@ async function exportSelection(base, pageId, roots, token, timeoutMs) {
   const buttons = () => [...document.querySelectorAll("button")].filter(el =>
     !el.disabled && el.getAttribute("aria-disabled") !== "true" && visible(el))
   const named = (el,text) => el.textContent.trim() === text || el.getAttribute("aria-label") === text
-  const label = roots.length === 1 ? roots[0].name : roots.length + " layers"
+  const label = unnamed ? "Untitled" : roots.length === 1 ? roots[0].name : roots.length + " layers"
   // Figma treats slashes as folder separators, including in section names.
   const normalize = value => value.trim().replace(/\s+/g," ")
   const leaf = label.split("/").at(-1).trim()
   // Figma can export just one visible layer from a multi-selection.
   // Don't intercept unrelated PNGs or relabel a late download as the next layer.
   const fileKey = name => normalize(name.normalize("NFC")).replace(/[:*?"<>|\\]/g,"_").toLowerCase()
-  const names = new Set(roots.map(item => fileKey(item.name.split("/").at(-1))))
+  const names = new Set(roots.map(item => fileKey((item.name || "Untitled").split("/").at(-1))))
   function expectedDownload(name) {
     if (/\.zip$/i.test(name)) return true
     if (!/\.png$/i.test(name)) return false
@@ -237,12 +243,13 @@ async function automaticImages(tabId, data, images, progress, job, retry) {
   // The exact selected ID and name have already been verified in Figma.
   if (picked.length === 1 && input.length === 1 && imageType(input[0].name) === "png") {
     if (/\.zip$/i.test(file.name)) {
-      const leaf = picked[0].name.split("/").at(-1).trim().replace(/[:*?"<>|\\]/g,"_")
+      const leaf = (picked[0].name || "Untitled").split("/").at(-1).trim().replace(/[:*?"<>|\\]/g,"_")
       if (!bindImages([{...picked[0],name:leaf}],input).matched.get(picked[0].id)) {
         throw Error("Имя PNG в ZIP не совпадает с выбранным слоем.")
       }
     }
-    input[0].name = picked[0].name + ".png"
+    if (picked[0].name) input[0].name = picked[0].name + ".png"
+    else input[0].verifiedLayer = picked[0].id
   }
   return input
 }

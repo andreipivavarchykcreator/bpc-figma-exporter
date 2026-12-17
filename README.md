@@ -1,6 +1,6 @@
 # BPC Figma Exporter
 
-Расширение Chrome для экспорта видимых слоёв и изображений из Figma. Версия 0.5.9.
+Расширение Chrome для экспорта видимых слоёв и изображений из Figma. Версия 0.5.10.
 
 1. [Скачай ZIP](https://github.com/andreipivavarchykcreator/bpc-figma-exporter/archive/refs/heads/main.zip) и распакуй его в постоянную папку либо клонируй репозиторий.
 2. Открой `chrome://extensions` и включи режим разработчика.
