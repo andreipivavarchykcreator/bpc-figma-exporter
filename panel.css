@@ -1,0 +1,44 @@
+* {box-sizing:border-box}
+body {margin:0; color:#19283b; font:14px/1.5 "Segoe UI",sans-serif; display:flex; flex-direction:column; height:100vh}
+header {padding:16px 22px; background:#14273e; color:white; letter-spacing:.3px}
+strong {color:#81e7cd; margin-right:6px}
+main {padding:18px 22px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:auto}
+h1 {font-size:23px; margin:0 0 15px}
+footer,.bar {display:flex; gap:12px; align-items:center}
+footer button {flex:1; min-width:0}
+button {border-radius:8px; padding:10px; font:inherit}
+select {margin:5px 0 14px; padding:9px; border:1px solid #cad4de; border-radius:8px; background:white; color:inherit; font:inherit}
+#notice {margin:0 22px 10px; padding:12px 14px; border-radius:8px; background:#daf7e9; color:#07503d; overflow-wrap:anywhere; white-space:pre-line}
+#notice::first-line {font-weight:700}
+#notice.warn {background:#fff1d2; color:#784100}
+button {border:0; color:white; background:#086859; font-weight:600; cursor:pointer}
+button:hover {filter:brightness(.92)}
+button:disabled {background:#dce4ea; color:#556476; cursor:default}
+#status {color:#495f73; overflow-wrap:anywhere}
+section {min-height:145px; flex:1; border:1px solid #dae2eb; border-radius:9px; overflow:hidden}
+.bar {justify-content:space-between; padding:9px; background:#eef4f7}
+.overviews {padding:7px 9px; border-bottom:1px solid #dae2eb; cursor:pointer}
+#overviewCount {color:#5d7087}
+#resume {background:#eef4f7;color:#15564f;font-size:13px;border-radius:0}
+#results:not([hidden]) {display:flex;flex-direction:column}
+#tree {flex:1;min-height:0;overflow:auto;padding:6px}
+.row {display:flex; gap:6px; align-items:center; min-height:29px; white-space:nowrap; padding-right:8px}
+.row:hover {background:#eef8f7}
+input {accent-color:#086859}
+a {color:#1b4058; text-decoration:none}
+a:hover {text-decoration:underline}
+small {color:#5d7087}
+footer {padding:16px 22px; border-top:1px solid #e1e6ea}
+
+#batch:not([hidden]) {display:flex; gap:8px; margin-top:12px}
+#batch button {flex:1; background:#e2f4f0; color:#15564f}
+#saving {margin:0 22px 10px; padding:12px 14px; border-radius:9px; background:#eef8f7; color:#15564f}
+.summary {display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-variant-numeric:tabular-nums}
+#percent {font-size:18px}
+#elapsed {margin-left:auto}
+#meter {display:block; width:100%; height:9px; margin:8px 0; appearance:none; border:none}
+#meter::-webkit-progress-bar {background:#d2e6e3; border-radius:6px; overflow:hidden}
+#meter::-webkit-progress-value {background:#087462; border-radius:6px; transition:width .2s}
+#stage {overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px}
+#changeFolder {background:#eef4f7; color:#15564f; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#stop:enabled {background:#a83232}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>BPC Figma Exporter</title>
+<link rel="stylesheet" href="panel.css">
+<header><strong>BPC</strong> Figma Exporter</header>
+<main>
+<h1>Структура макета</h1>
+<label for="depth">Глубина сканирования</label>
+<select id="depth">
+  <option value="blocks">До экранов · быстро</option>
+  <option value="1">Ещё 1 уровень внутри экранов</option>
+  <option value="2">Ещё 2 уровня внутри экранов</option>
+  <option value="all">Все слои · медленно</option>
+</select>
+<button id="scan">Сканировать</button>
+<p id="status" role="status">Откройте Pages и Layers. Во время обхода оставьте вкладку Figma видимой.</p>
+<section hidden id="results">
+<div class="bar"><label><input id="all" type="checkbox" checked> Все</label><span id="count"></span></div>
+<label class="overviews"><input id="overviews" type="checkbox"> Добавить обзоры блоков после экранов <span id="overviewCount"></span></label>
+<div id="tree"></div>
+<button id="resume" title="Выберите папку выгрузки с export-report.json. Расширение обновит отчёт и галерею в этой папке.">Дозагрузить пропуски в существующую папку…</button>
+</section>
+<div id="batch" hidden>
+  <button id="attach">Использовать скачанный ZIP или картинки…</button>
+  <input hidden id="files" type="file" accept=".zip,.png,.jpg,.jpeg,.svg,.webp" multiple>
+</div>
+</main>
+<div id="saving" hidden>
+  <div class="summary"><b id="percent"></b><span id="written"></span><time id="elapsed"></time></div>
+  <progress id="meter" max="100" value="0" aria-label="Сохранение экспорта"></progress>
+  <div id="stage" role="status"></div>
+</div>
+<div id="notice" role="alert" hidden></div>
+<footer><button id="changeFolder" hidden>Сменить папку</button><button id="save" disabled>Сохранить с изображениями</button><button id="stop" hidden disabled>Остановить</button></footer>
+<script src="scan.js"></script>
+<script src="batch.js"></script>
+<script src="images.js"></script>
+<script src="export.js"></script>
+<script src="hierarchy.js"></script>
+<script src="panel.js"></script>
+</html>

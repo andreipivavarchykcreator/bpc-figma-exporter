@@ -1,0 +1,7 @@
+/Figma-*/
+*.zip
+*.log
+.env*
+*.key
+*.pem
+node_modules/
